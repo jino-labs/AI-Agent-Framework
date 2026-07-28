@@ -1,0 +1,25 @@
+{
+  "skill_name": "anatomia-coche",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Explícame la anatomía de un coche de fuera a dentro, quiero entender bien todos los componentes.",
+      "expected_output": "Recorrido completo por las 7 categorías del flujo (clasificación, carrocería, ruedas, iluminación, motor, transmisión/frenos, suspensión/dirección) con nivel de aficionado y trade-offs explícitos, no un volcado literal de cada archivo de referencia."
+    },
+    {
+      "id": 2,
+      "prompt": "¿Qué diferencia real hay entre un turbo y un motor atmosférico? ¿Merece la pena preocuparse por el turbo lag?",
+      "expected_output": "Respuesta puntual centrada en motor-alimentacion.md, sin recorrer el resto del flujo, con explicación práctica del turbo lag y sus contras/pros."
+    },
+    {
+      "id": 3,
+      "prompt": "Dudo entre un SUV compacto y un familiar tipo Combi para viajar bastante. ¿Qué diferencias mecánicas y de comportamiento debería mirar más allá del maletero?",
+      "expected_output": "Combina clasificación (categorías) con suspensión/dirección y, si aplica, motor/tracción, centrado en comportamiento dinámico y trade-offs de uso, no solo en definir cada categoría."
+    },
+    {
+      "id": 4,
+      "prompt": "Estoy comparando un Toyota que anuncian como 'full hybrid' con un Suzuki que lleva 'mild hybrid' de 48V, y también he visto un Golf con DSG. ¿Es todo lo mismo? ¿Cómo se diferencian de verdad?",
+      "expected_output": "Distingue claramente mild hybrid, full hybrid y (de pasada) PHEV; aclara que DSG es el nombre comercial de VW para un doble embrague (DCT); si procede, menciona el eCVT como la caja típica del sistema Toyota."
+    }
+  ]
+}
