@@ -1,0 +1,10 @@
+{
+  "name": "car-agent",
+  "description": "Skills with reference knowledge about car anatomy, mechanics, body types and market segments.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Javier Antonio"
+  },
+  "homepage": "https://github.com/jino-labs/AI-Agent-Framework",
+  "license": "MIT"
+}
