@@ -16,7 +16,10 @@ by following the `DDD architect` mode's plan for one layer at a time, not for op
 ## Rules
 
 - DTOs in `*.Application.DTO/<Aggregate>/`: `<Aggregate>Dto`, `Create<Aggregate>Dto`,
-  `Update<Aggregate>Dto`. Shared `Result`/`Result<T>`/`Error` types live in
+  `Update<Aggregate>Dto`, each a positional `record` — reference type, `init`-only via the
+  primary constructor. Use a `readonly record struct` only for small (≤3–4 primitive fields),
+  leaf, high-volume DTOs (pagination, id-only responses); never a plain mutable `record struct`.
+  See `AGENTS.md` → "DTOs: record types". Shared `Result`/`Result<T>`/`Error` types live in
   `*.Application.DTO/Common/`.
 - Service interface in `*.Application.Contracts/<Aggregate>/`, implementation in
   `*.Application.Service/<Aggregate>/`.

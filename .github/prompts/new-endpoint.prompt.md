@@ -21,7 +21,8 @@ existing aggregate. Follow [`AGENTS.md`](../../plugins/dotnet-ddd/AGENTS.md) and
    method to `I<Name>Repository` and implement it in `<Name>Repository` (`AsNoTracking()` for
    reads). Don't add CRUD the generic `Repository<T>` already covers.
 4. **Transversal** (`transversal.instructions.md`, only if the DTO shape is new): add
-   request/response DTOs in `*.Application.DTO/<Name>/` and map them via Mapster.
+   request/response DTOs (as `record`s — see `AGENTS.md` → "DTOs: record types") in
+   `*.Application.DTO/<Name>/` and map them via Mapster.
 5. **API** (`api.instructions.md`): add the thin action, routed consistently with the other
    endpoints, returning `Result` (the shared filter converts it — don't hand-translate).
 6. **Tests** (`tests.instructions.md`): extend the application + API test classes for the new

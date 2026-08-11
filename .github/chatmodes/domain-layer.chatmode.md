@@ -19,6 +19,13 @@ following the `DDD architect` mode's plan for one layer at a time, not for open-
   annotations, no EF attributes, no DTO references.
 - Enums live in `*.Domain.Entities/<Aggregate>/Enums/` (or `*.Domain.Entities/Common/Enums/` if
   shared across aggregates).
+- Value Objects — no identity, immutable, equality by value — live in
+  `*.Domain.Entities/<Aggregate>/ValueObjects/` and are a `readonly record struct` (e.g.
+  `Money(decimal Amount, string Currency)`), never a class, unless a field is itself a reference
+  type or collection. Entities expose them as plain properties
+  (`public Money Total { get; private set; }`), not navigation/owned-entity relationships. See
+  `AGENTS.md` → "Value Objects (Domain)" for the EF Core `ComplexProperty` mapping (the
+  `Infrastructure Layer` mode's job).
 - Domain depends on **nothing** outside Domain. No EF Core, no ASP.NET Core, no Mapster, no
   Application/Infrastructure types.
 - Business invariants go in a domain service (only if the aggregate actually has any): interface

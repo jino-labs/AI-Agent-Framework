@@ -20,11 +20,13 @@ delegating.
    pattern from.
 2. **Plan**: produce the ordered touch-list from `AGENTS.md` → "Adding a feature."
 3. **Build, in dependency order**, applying each layer's rules from its `.github/instructions/*.instructions.md` file:
-   - **Domain** (`domain.instructions.md`): entity (`: BaseEntity`) + enums, `I<Name>DomainService` +
-     `<Name>DomainService` if it has invariants, register in `AddDomainServices`.
-   - **Application** (`application.instructions.md`): `<Name>Dto`/`Create<Name>Dto`/`Update<Name>Dto`,
-     `I<Name>ApplicationService` + impl (returns `Result`/`Result<T>` with self-contained
-     `Error`, uses `IUnitOfWork`, `IMapper`), register in `AddApplicationServices`.
+   - **Domain** (`domain.instructions.md`): entity (`: BaseEntity`) + enums + any Value Objects
+     (`readonly record struct`), `I<Name>DomainService` + `<Name>DomainService` if it has
+     invariants, register in `AddDomainServices`.
+   - **Application** (`application.instructions.md`): `<Name>Dto`/`Create<Name>Dto`/`Update<Name>Dto`
+     as `record`s, `I<Name>ApplicationService` + impl (returns `Result`/`Result<T>` with
+     self-contained `Error`, uses `IUnitOfWork`, `IMapper`), register in
+     `AddApplicationServices`.
    - **Infrastructure** (`infrastructure.instructions.md`): `I<Name>Repository` + `<Name>Repository`
      (: `Repository<T>`), `<Name>Configuration`, `DbSet<>` in `ApplicationDbContext`, register in
      `AddInfrastructure`.

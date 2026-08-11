@@ -16,11 +16,13 @@ names, and code style.
 2. **Plan** with `ddd-architect`: produce the ordered, `[SubAgent]`-tagged touch-list from
    `AGENTS.md` → "Adding a feature."
 3. **Build, in dependency order**, delegating each step to its `[SubAgent]`:
-   - `[SubAgent] Domain Layer`: entity (`: BaseEntity`) + enums, `I<Name>DomainService` +
-     `<Name>DomainService` if it has invariants, register in `AddDomainServices`.
-   - `[SubAgent] Application Layer`: `<Name>Dto`/`Create<Name>Dto`/`Update<Name>Dto`,
-     `I<Name>ApplicationService` + impl (returns `Result`/`Result<T>` with self-contained
-     `Error`, uses `IUnitOfWork`, `IMapper`), register in `AddApplicationServices`.
+   - `[SubAgent] Domain Layer`: entity (`: BaseEntity`) + enums + any Value Objects
+     (`readonly record struct`), `I<Name>DomainService` + `<Name>DomainService` if it has
+     invariants, register in `AddDomainServices`.
+   - `[SubAgent] Application Layer`: `<Name>Dto`/`Create<Name>Dto`/`Update<Name>Dto` as
+     `record`s, `I<Name>ApplicationService` + impl (returns `Result`/`Result<T>` with
+     self-contained `Error`, uses `IUnitOfWork`, `IMapper`), register in
+     `AddApplicationServices`.
    - `[SubAgent] Infrastructure Layer`: `I<Name>Repository` + `<Name>Repository`
      (: `Repository<T>`), `<Name>Configuration`, `DbSet<>` in `ApplicationDbContext`, register in
      `AddInfrastructure`.

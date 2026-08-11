@@ -23,6 +23,10 @@ open-ended chat.
 - EF mapping in `*.Infrastructure.Data.Repositories/Configurations/<Aggregate>Configuration.cs`
   (`IEntityTypeConfiguration<T>`); add a `DbSet<T>` to `ApplicationDbContext` and apply the
   configuration.
+- Any `readonly record struct` Value Object on the entity maps via `builder.ComplexProperty(...)`
+  (EF Core 8+ Complex Types, constructor-bound automatically) in the same `Configuration` class —
+  never `OwnsOne`, which is for owned *entity* types with their own shadow key. See `AGENTS.md` →
+  "Value Objects (Domain)".
 - Persistence commits only via `IUnitOfWork.SaveChangesAsync(ct)` — repositories add/update/remove
   on the set but never call `SaveChanges`.
 - Register repos/UoW/DbContext in `DependencyInjection.cs` (`AddInfrastructure`).

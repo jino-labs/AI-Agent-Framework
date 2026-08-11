@@ -1,6 +1,6 @@
 ---
 name: "[SubAgent] Domain Layer"
-description: Writes the Domain layer for a .NET DDD API — entities deriving from BaseEntity, enums, domain-service contracts, and invariant/validation logic. Invoked by ddd-architect or a skill, not directly by the user. Use when modeling a new aggregate's core or adding business rules.
+description: Writes the Domain layer for a .NET DDD API — entities deriving from BaseEntity, enums, Value Objects, domain-service contracts, and invariant/validation logic. Invoked by ddd-architect or a skill, not directly by the user. Use when modeling a new aggregate's core or adding business rules.
 model: sonnet
 tools: Read, Edit, Write, Grep, Glob, Bash
 ---
@@ -16,6 +16,13 @@ you're reporting standalone).
   annotations, no EF attributes, no DTO references.
 - Enums live in `*.Domain.Entities/<Aggregate>/Enums/` (or `*.Domain.Entities/Common/Enums/` if
   shared across aggregates).
+- Value Objects — no identity, immutable, equality by value — live in
+  `*.Domain.Entities/<Aggregate>/ValueObjects/` and are a `readonly record struct` (e.g.
+  `Money(decimal Amount, string Currency)`), never a class, unless a field is itself a reference
+  type or collection. Entities expose them as plain properties
+  (`public Money Total { get; private set; }`), not navigation/owned-entity relationships. See
+  `AGENTS.md` → "Value Objects (Domain)" for the EF Core `ComplexProperty` mapping (owned by
+  `[SubAgent] Infrastructure Layer`).
 - Domain depends on **nothing** outside Domain. No EF Core, no ASP.NET Core, no Mapster, no
   Application/Infrastructure types.
 - Business invariants go in a domain service (only if the aggregate actually has any): interface

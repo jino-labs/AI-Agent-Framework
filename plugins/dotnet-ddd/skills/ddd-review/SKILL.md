@@ -19,6 +19,9 @@ each, location + issue + fix. No praise, no style nits that don't change meaning
   `Result.Fail(Error)`; a bare string used as an error instead of the `Error` record; a
   controller hand-translating `Result` instead of relying on the shared filter; `ErrorType`
   mapped to the wrong HTTP status.
+- **DTOs & Value Objects:** a DTO not modeled as a `record`/`readonly record struct` (see
+  `AGENTS.md` → "DTOs: record types"); a Value Object modeled as a class or mapped via `OwnsOne`
+  instead of a `readonly record struct` + `ComplexProperty`.
 - **Persistence:** `SaveChangesAsync` called inside a repository instead of via `IUnitOfWork`;
   reads not using `AsNoTracking()`.
 - **Resilience:** outbound `HttpClient` registered without `AddStandardResilienceHandler()`/a

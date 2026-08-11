@@ -18,7 +18,8 @@ aggregate. Follow `${CLAUDE_PLUGIN_ROOT}/AGENTS.md`.
    `I<Name>Repository` and implement it in `<Name>Repository` (`AsNoTracking()` for reads). Don't
    add CRUD the generic `Repository<T>` already covers.
 4. **`[SubAgent] Transversal Layer`** (only if the DTO shape is new): add request/response DTOs
-   in `*.Application.DTO/<Name>/` and map them via Mapster.
+   (as `record`s — see `AGENTS.md` → "DTOs: record types") in `*.Application.DTO/<Name>/` and map
+   them via Mapster.
 5. **`[SubAgent] API Layer`:** add the thin action, routed consistently with the other endpoints,
    returning `Result` (the shared filter converts it — don't hand-translate).
 6. **`[SubAgent] Test Author`:** extend the application + API test classes for the new behavior.
