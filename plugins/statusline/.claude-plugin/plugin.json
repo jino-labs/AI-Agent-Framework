@@ -1,0 +1,10 @@
+{
+  "name": "statusline",
+  "description": "A two-line powerline status line for Claude Code — OS, path, agent/model and a context bar on top; provider-coloured repo, branch-type-coloured branch (worktree and dirty markers) and session/weekly usage with warning colours below. Installed with /statusline:setup.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Javier Antonio"
+  },
+  "homepage": "https://github.com/jino-labs/AI-Agent-Framework",
+  "license": "MIT"
+}

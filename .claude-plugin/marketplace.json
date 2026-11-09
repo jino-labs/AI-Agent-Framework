@@ -19,6 +19,11 @@
       "name": "dotnet-ddd",
       "source": "./plugins/dotnet-ddd",
       "description": "AI agents, skills and hooks for building .NET Web APIs with DDD / Clean Architecture — layered API/Application/Domain/Infrastructure/Transversal, Result pattern with self-contained errors, UnitOfWork, EF Core, HTTP resilience, middlewares/filters, and xUnit."
+    },
+    {
+      "name": "statusline",
+      "source": "./plugins/statusline",
+      "description": "A two-line powerline status line — path, agent/model and context bar; provider-coloured repo, branch-type-coloured branch and session/weekly usage with warning colours. Installed with /statusline:setup."
     }
   ]
 }

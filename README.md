@@ -1,13 +1,14 @@
 # AI Agent Framework
 
 A general-purpose **marketplace of AI agents and skills**, installable as **Claude Code
-plugins** via a plugin marketplace. It currently contains three plugins:
+plugins** via a plugin marketplace. It currently contains four plugins:
 
 | Plugin | Domain | Source |
 |---|---|---|
 | **`car-agent`** | **Car anatomy & mechanics reference knowledge** — components, categories/segments, trade-offs. Answers questions / writes content; doesn't scaffold code. | [`SKILL.md`](./plugins/car-agent/skills/anatomia-coche/SKILL.md) |
 | **`scrum-agent`** | **Scrum backlog management** — an Azure DevOps-style Epic → Feature → User Story → Task hierarchy, INVEST-checked stories with Gherkin acceptance criteria, story splitting, estimation, sprint planning, and a deterministic markdown ↔ GitHub Issues sync. | [`AGENTS.md`](./plugins/scrum-agent/AGENTS.md) |
 | **`dotnet-ddd`** | **.NET DDD / Clean Architecture knowledge** — API/Application/Domain/Infrastructure/Transversal layering, Result pattern with self-contained errors, UnitOfWork, EF Core, HTTP resilience, `IMiddleware`/attribute filters, xUnit. Agents + skills that write and verify code. | [`AGENTS.md`](./plugins/dotnet-ddd/AGENTS.md) |
+| **`statusline`** | **A two-line powerline status line for Claude Code** — path, agent/model and a context bar; provider-coloured repo, branch-type-coloured branch and session/weekly usage with warning colours. | [`statusline.js`](./plugins/statusline/scripts/statusline.js) |
 
 ## `car-agent` plugin
 
@@ -118,6 +119,40 @@ that branch has to accept the workflow's push. Blocked items are skipped and fai
 than being overwritten, and picking a side stays a manual step. To target another repository, pass
 `target-repo` plus a `backlog_token` secret, since `GITHUB_TOKEN` can't reach it.
 
+## `statusline` plugin
+
+A status line for Claude Code, drawn as powerline segments with Nerd Font glyphs:
+
+```
+ <os> ▶[ path ]▶[ @agent [model] ]▶[ Context ███████▍░░ 74% · 1M ]▶
+[ owner/repo ]▶[ branch ● worktree ]▶ Session 31% · 2h14m | Weekly 88%
+```
+
+| Segment | What it shows |
+|---|---|
+| **OS** | Windows / macOS / Linux icon on the terminal background. |
+| **Path** | The session's working directory (`~` for home). |
+| **Agent / model** | `@agent` when the session runs as an agent, then `[model]`. |
+| **Context** | Context window used, as a bar and %, plus the window size (`200k`, `1M`). |
+| **Repo** | `owner/repo` from `origin`, coloured by provider: GitHub black, Azure DevOps blue, GitLab orange, Bitbucket light blue, any other host git orange. |
+| **Branch** | Green for the default branch (`origin/HEAD`, else `main`/`master`), blue for `feat/…`, red for `rls/…` or a tag, grey otherwise. `●` when there are uncommitted changes; a worktree icon and path inside a linked worktree. |
+| **Session / Weekly** | 5-hour and 7-day usage %, the session's time to reset. Each turns orange above 70% and red above 90%, independently. |
+
+Segments without data are left out: no git segments outside a repo, no usage before Claude Code
+reports it.
+
+| Component | What it does |
+|---|---|
+| **Skills** | `/statusline:setup` — runs the installer. `/statusline:setup --force` replaces a status line something else configured; `/statusline:setup --uninstall` removes it. |
+| **Scripts** | `scripts/install.js` copies `statusline.js` into the Claude config directory (`$CLAUDE_CONFIG_DIR` or `~/.claude`) and sets `statusLine` in its `settings.json`, backing the file up first and touching no other key. The script is copied rather than referenced from the plugin folder because that path changes with every plugin version. Re-run setup after updating the plugin to pick up the new script. |
+
+Needs Node 18+ on `PATH` and a Nerd Font (e.g. CaskaydiaCove Nerd Font) selected in the terminal.
+Touch `~/.claude/statusline-debug` to have the script save the last JSON it received to
+`~/.claude/statusline-last.json`.
+
+If `dotnet-ddd` is enabled, its safety guard denies writes to Claude settings, so
+`/statusline:setup` is blocked while that plugin is on.
+
 ## Install
 
 From a clone of this repo (local-path marketplace):
@@ -127,6 +162,7 @@ From a clone of this repo (local-path marketplace):
 /plugin install car-agent@jino-agents
 /plugin install dotnet-ddd@jino-agents
 /plugin install scrum-agent@jino-agents
+/plugin install statusline@jino-agents
 ```
 
 Or, once pushed to GitHub, by repo:
@@ -136,6 +172,7 @@ Or, once pushed to GitHub, by repo:
 /plugin install car-agent@jino-agents
 /plugin install dotnet-ddd@jino-agents
 /plugin install scrum-agent@jino-agents
+/plugin install statusline@jino-agents
 ```
 
 Try `car-agent`: `/car-agent:anatomia-coche turbo vs atmosférico`, or just ask "qué diferencia
@@ -147,6 +184,8 @@ the checkout epic" returns a plan that names the right `[SubAgent]` for each ste
 Try `dotnet-ddd`: `/dotnet-ddd:new-solution Acme.Shop` to start from nothing, or from an existing
 solution `/dotnet-ddd:new-feature Order`. Asking `ddd-architect` to "add a search-by-name endpoint
 to Products" returns a plan that names the right `[SubAgent]` for each step.
+
+Try `statusline`: `/statusline:setup`, and the status line appears on the next refresh.
 
 ### Develop / test locally without installing
 
@@ -164,6 +203,10 @@ claude plugin validate ./plugins/scrum-agent
 node ./plugins/scrum-agent/scripts/backlog-sync.test.js
 node ./plugins/scrum-agent/tests/sync-e2e.test.js
 node ./plugins/scrum-agent/tests/hooks.test.js
+
+claude --plugin-dir ./plugins/statusline
+claude plugin validate ./plugins/statusline
+node ./plugins/statusline/tests/statusline.test.js
 ```
 
 ## Conventions

@@ -3,9 +3,9 @@ name: Plugin tests
 on:
   push:
     branches: [main]
-    paths: ['plugins/dotnet-ddd/hooks/**', 'plugins/scrum-agent/**']
+    paths: ['plugins/dotnet-ddd/hooks/**', 'plugins/scrum-agent/**', 'plugins/statusline/**']
   pull_request:
-    paths: ['plugins/dotnet-ddd/hooks/**', 'plugins/scrum-agent/**']
+    paths: ['plugins/dotnet-ddd/hooks/**', 'plugins/scrum-agent/**', 'plugins/statusline/**']
 
 permissions:
   contents: read
@@ -27,3 +27,4 @@ jobs:
       - run: node plugins/scrum-agent/scripts/backlog-sync.test.js
       - run: node plugins/scrum-agent/tests/sync-e2e.test.js
       - run: node plugins/scrum-agent/tests/hooks.test.js
+      - run: node plugins/statusline/tests/statusline.test.js
