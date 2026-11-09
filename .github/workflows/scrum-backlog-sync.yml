@@ -1,0 +1,196 @@
+# Reusable workflow: other repositories import this with `uses:`. See
+# plugins/scrum-agent/examples/backlog-sync.caller.yml for a copy-paste caller.
+#
+# Files under `backlog-dir` are the source of truth; GitHub Issues are a projection of them.
+# The default mode is the read-only plan, which fails the job when the two have drifted in a
+# way only a human should resolve. `apply: true` is opt-in and belongs on main or a manual
+# dispatch, never on pull_request from a fork.
+name: Scrum backlog sync
+
+on:
+  workflow_call:
+    inputs:
+      backlog-dir:
+        description: 'Directory holding the markdown backlog, relative to the caller repo root.'
+        type: string
+        default: docs/backlog
+      target-repo:
+        description: 'owner/name whose Issues are the projection. Defaults to the caller repo.'
+        type: string
+        default: ''
+      framework-ref:
+        description: 'Ref of jino-labs/AI-Agent-Framework to take the sync engine from. Pin a tag in production.'
+        type: string
+        default: main
+      apply:
+        description: 'Create/update Issues. Leave false to run the read-only plan (the safe default).'
+        type: boolean
+        default: false
+      commit-writeback:
+        description: 'When applying, commit the frontmatter write-back (github_number/synced_hash). Required for idempotency.'
+        type: boolean
+        default: true
+      create-labels:
+        description: 'Create labels that do not exist yet instead of skipping them.'
+        type: boolean
+        default: false
+      fail-on-drift:
+        description: 'Fail the job when conflicts or remote edits need a human. Set false to report only.'
+        type: boolean
+        default: true
+      node-version:
+        description: 'Node version used to run the sync engine.'
+        type: string
+        default: '20'
+    secrets:
+      backlog_token:
+        description: 'Token to use instead of GITHUB_TOKEN. Required for target-repo, since GITHUB_TOKEN cannot write to another repository.'
+        required: false
+    outputs:
+      plan:
+        description: 'The full sync plan as JSON.'
+        value: ${{ jobs.sync.outputs.plan }}
+      drift:
+        description: 'true when backlog items need a human.'
+        value: ${{ jobs.sync.outputs.drift }}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    # No job-level `permissions` here on purpose: in a reusable workflow it can only REDUCE
+    # what the caller granted, so pinning it would silently break the write-back push. The
+    # caller sets permissions (contents: write + issues: write to apply; read to plan only).
+    # One run per backlog at a time: two simultaneous applies could both create the same issue.
+    concurrency:
+      group: scrum-backlog-sync-${{ github.repository }}-${{ inputs.backlog-dir }}
+      cancel-in-progress: false
+    outputs:
+      plan: ${{ steps.run.outputs.plan }}
+      drift: ${{ steps.run.outputs.drift }}
+    steps:
+      - name: Check out the caller repository
+        uses: actions/checkout@v4
+        with:
+          # Needed so the frontmatter write-back can be pushed back to the branch.
+          persist-credentials: ${{ inputs.apply && inputs.commit-writeback }}
+
+      - name: Check out the sync engine
+        uses: actions/checkout@v4
+        with:
+          repository: jino-labs/AI-Agent-Framework
+          ref: ${{ inputs.framework-ref }}
+          path: .scrum-agent
+          sparse-checkout: plugins/scrum-agent/scripts
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Guard — apply without write-back loses the sync fields
+        if: inputs.apply && !inputs.commit-writeback
+        run: |
+          echo "::error::apply=true with commit-writeback=false leaves github_number/synced_hash uncommitted," \
+               "so later runs have nothing to compare against. Enable commit-writeback, or run the plan only."
+          exit 1
+
+      # `secrets` isn't available to a step's `if`, so this checks inside the script.
+      - name: Guard — another repository needs its own token
+        env:
+          TARGET_REPO: ${{ inputs.target-repo }}
+          HAS_TOKEN: ${{ secrets.backlog_token != '' }}
+        run: |
+          if [ -n "$TARGET_REPO" ] && [ "$HAS_TOKEN" != "true" ]; then
+            echo "::error::target-repo needs the backlog_token secret: GITHUB_TOKEN cannot reach another repository."
+            exit 1
+          fi
+
+      # Inputs reach the script through env, never ${{ }} inside it, so a value can't become code.
+      - name: Sync backlog
+        id: run
+        env:
+          GH_TOKEN: ${{ secrets.backlog_token || github.token }}
+          ENGINE: .scrum-agent/plugins/scrum-agent/scripts/backlog-sync.js
+          BACKLOG_DIR: ${{ inputs.backlog-dir }}
+          TARGET_REPO: ${{ inputs.target-repo }}
+          CREATE_LABELS: ${{ inputs.create-labels }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set +e
+          ARGS=(--dir "$BACKLOG_DIR")
+          [ -n "$TARGET_REPO" ] && ARGS+=(--repo "$TARGET_REPO")
+
+          RUN_ARGS=("${ARGS[@]}")
+          [ "$CREATE_LABELS" = "true" ] && [ "$APPLY" = "true" ] && RUN_ARGS+=(--create-labels)
+          [ "$APPLY" = "true" ] && RUN_ARGS+=(--apply)
+
+          # The engine runs ONCE with --apply. tee would mask its exit code, so read
+          # PIPESTATUS rather than $?.
+          node "$ENGINE" "${RUN_ARGS[@]}" | tee plan.txt
+          run_status=${PIPESTATUS[0]}
+
+          # Second pass is always read-only: it records the state left AFTER the run, which is
+          # what "does a human still need to act?" actually means.
+          node "$ENGINE" "${ARGS[@]}" --json > plan.json
+          drift_status=$?
+          set -e
+
+          if [ "$run_status" -eq 2 ] || [ "$drift_status" -eq 2 ]; then
+            echo "::error::backlog-sync engine failed to execute"; exit 2
+          fi
+
+          {
+            echo 'plan<<PLAN_EOF'
+            cat plan.json
+            echo 'PLAN_EOF'
+          } >> "$GITHUB_OUTPUT"
+          echo "drift=$([ "$drift_status" -eq 1 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Scrum backlog sync"
+            echo
+            echo "Mode: **$([ "$APPLY" = 'true' ] && echo apply || echo 'plan (read-only)')**"
+            echo
+            echo '```'
+            cat plan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit frontmatter write-back
+        if: inputs.apply && inputs.commit-writeback
+        env:
+          BACKLOG_DIR: ${{ inputs.backlog-dir }}
+        run: |
+          if [ -z "$(git status --porcelain "$BACKLOG_DIR")" ]; then
+            echo "No write-back to commit."; exit 0
+          fi
+          git config user.name  'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add "$BACKLOG_DIR"
+          git commit -m 'chore(backlog): sync issue links and hashes [skip ci]'
+          # Issues are already written. A failed push loses only the sync fields, and the next run
+          # re-pairs them through the body marker, so say what happened rather than just failing.
+          if ! { git pull --rebase && git push; }; then
+            echo "::error::Could not push the frontmatter write-back. If the branch is protected, allow" \
+                 "this workflow to push to it or run the sync from a branch. Issues were written; the" \
+                 "next run re-pairs them without duplicating."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backlog-sync-plan
+          path: |
+            plan.txt
+            plan.json
+          if-no-files-found: ignore
+
+      - name: Fail on drift needing a human
+        if: inputs.fail-on-drift && steps.run.outputs.drift == 'true'
+        run: |
+          echo "::error::Backlog items need a human: see the plan above for which and why" \
+               "(conflict, remote-edit, missing, ambiguous, invalid or unverified). On a pull request," \
+               "update the branch from main first, since an old branch can report a false conflict." \
+               "Otherwise resolve with /scrum-agent:sync-backlog, then re-run."
+          exit 1

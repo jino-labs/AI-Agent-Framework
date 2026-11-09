@@ -1,0 +1,49 @@
+# Copy this into YOUR repository as .github/workflows/backlog-sync.yml
+#
+# It imports the reusable workflow from the AI-Agent-Framework repo, so you don't vendor the
+# sync engine — you pin a ref of it. Files under docs/backlog/ stay the source of truth;
+# GitHub Issues are the projection.
+name: Backlog sync
+
+on:
+  # 1. On PRs touching the backlog: read-only plan. Fails the PR if files and Issues have
+  #    drifted in a way only a human should resolve.
+  pull_request:
+    paths: ['docs/backlog/**']
+  # 2. On main: actually project the backlog onto Issues.
+  push:
+    branches: [main]
+    paths: ['docs/backlog/**']
+  # 3. On demand, e.g. after resolving a conflict by hand.
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Create/update Issues (leave false for a dry run)'
+        type: boolean
+        default: false
+
+jobs:
+  backlog:
+    uses: jino-labs/AI-Agent-Framework/.github/workflows/scrum-backlog-sync.yml@main
+    permissions:
+      # `write` is required only because applying commits the frontmatter write-back
+      # (github_number / synced_hash) back to the branch. Drop to `read` for plan-only.
+      contents: write
+      issues: write
+    with:
+      backlog-dir: docs/backlog
+
+      # Apply on main and on an explicit dispatch; plan only on pull requests.
+      apply: >-
+        ${{ github.event_name == 'push'
+            || (github.event_name == 'workflow_dispatch' && inputs.apply) }}
+
+      # Pin a tag instead of main once you depend on this in CI.
+      framework-ref: main
+
+      # Labels the backlog uses (epic/feature/user-story/points/N) must already exist, or set
+      # this to true to have the engine create them. Without it, missing ones are skipped.
+      create-labels: false
+
+      # Fail the job when a conflict or a remote edit needs a human decision.
+      fail-on-drift: true

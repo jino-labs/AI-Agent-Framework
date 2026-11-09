@@ -9,8 +9,10 @@ Create (and optionally apply) an EF Core migration named after `$ARGUMENTS`, del
 
 ## Steps
 
-1. **Confirm `dotnet-ef`** is available: `dotnet ef --version`. If missing:
-   `dotnet tool install --global dotnet-ef`.
+1. **Confirm `dotnet-ef`** is available: `dotnet ef --version`. If missing, install it for this
+   repo rather than the whole machine: `dotnet new tool-manifest` (if there's no
+   `.config/dotnet-tools.json`), then `dotnet tool install dotnet-ef`. Check the API project
+   references `Microsoft.EntityFrameworkCore.Design`.
 2. **Find projects:** the migrations project is `*.Infrastructure.Data.Repositories` (holds
    `ApplicationDbContext`); the startup project is `*.API`. Glob to get the real names.
 3. **Check the model first:** ensure the entity has a `DbSet<>` in `ApplicationDbContext` and an
@@ -23,8 +25,8 @@ Create (and optionally apply) an EF Core migration named after `$ARGUMENTS`, del
    ```
 5. **Review the generated `Up`/`Down`** before applying — confirm it matches the intended schema
    change and isn't dropping data unexpectedly.
-6. **Apply** when the user wants it (this writes to a database — confirm the target connection
-   string/environment first):
+6. **Apply** only when the user asks, from this conversation rather than a `[SubAgent]` (this writes
+   to a database — confirm the target connection string/environment with them first):
    ```
    dotnet ef database update -p <Infrastructure.Data.Repositories> -s <API>
    ```

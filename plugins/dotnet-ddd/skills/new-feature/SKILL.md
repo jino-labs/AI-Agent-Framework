@@ -12,31 +12,34 @@ names, and code style.
 
 1. **Locate the solution.** Glob for `*.slnx`/`*.sln` and the `*.Domain.Entities` project to
    learn the real `Organization.ProjectName` prefix. Find an existing aggregate to copy the
-   pattern from.
+   pattern from. No solution, or no `Result`/`BaseEntity`/`UnitOfWork` foundations? Run
+   `/dotnet-ddd:new-solution` first; without an aggregate to mirror, follow `AGENTS.md`.
 2. **Plan** with `ddd-architect`: produce the ordered, `[SubAgent]`-tagged touch-list from
    `AGENTS.md` → "Adding a feature."
-3. **Build, in dependency order**, delegating each step to its `[SubAgent]`:
-   - `[SubAgent] Domain Layer`: entity (`: BaseEntity`) + enums + any Value Objects
-     (`readonly record struct`), `I<Name>DomainService` + `<Name>DomainService` if it has
-     invariants, register in `AddDomainServices`.
+3. **Build, in dependency order**, invoking each `[SubAgent]` from this conversation. Each one must
+   compile before the next starts, which is why Infrastructure goes before Application:
+   - `[SubAgent] Domain Layer`: entity (`: BaseEntity`) with factory/methods + enums + any Value
+     Objects (`readonly record struct`), `I<Name>DomainService` + `<Name>DomainService` if it has
+     rules spanning several entities, register in `AddDomainServices`.
+   - `[SubAgent] Infrastructure Layer`: `I<Name>Repository` + `<Name>Repository`
+     (: `Repository<T>`), `<Name>Configuration`, `DbSet<>` in `ApplicationDbContext`, register in
+     `AddInfrastructure`.
    - `[SubAgent] Application Layer`: `<Name>Dto`/`Create<Name>Dto`/`Update<Name>Dto` as
      `record`s, `I<Name>ApplicationService` + impl (returns `Result`/`Result<T>` with
      self-contained `Error`, uses `IUnitOfWork`, `IMapper`), register in
      `AddApplicationServices`.
-   - `[SubAgent] Infrastructure Layer`: `I<Name>Repository` + `<Name>Repository`
-     (: `Repository<T>`), `<Name>Configuration`, `DbSet<>` in `ApplicationDbContext`, register in
-     `AddInfrastructure`.
-   - `[SubAgent] Transversal Layer`: `<Name>Mapping` (Mapster).
+   - `[SubAgent] Transversal Layer`: `<Name>Mapping` (Mapster, entity → DTO).
    - `[SubAgent] API Layer`: `<Name>sController` (thin — returns `Result`, no per-action
      translation since the shared `Result`→`IActionResult` filter handles it).
-   - `[SubAgent] Test Author`: xUnit tests in each `tests/unit-tests/*.Tests/<Name>/`, covering
-     every layer touched above. Not optional — part of "done."
+   - `[SubAgent] Test Author`: xUnit tests in each `tests/unit-tests/*.Tests/<Name>/` and the
+     integration project, covering every layer touched above. Not optional — part of "done."
 4. **Migration:** delegate to `[SubAgent] Infrastructure Layer`:
-   `dotnet ef migrations add Add_<Name> -p <Infrastructure> -s <API>`.
+   `dotnet ef migrations add Add_<Name> -p <Infrastructure> -s <API>`. This only creates it;
+   applying it to a database is the user's call (`/dotnet-ddd:add-migration`).
 5. **Verify:** `dotnet build` then `dotnet test` on the whole solution. Fix failures and iterate
    — without tunnel vision (re-check your expectation before assuming an unexpected result is a
    bug; see `AGENTS.md`).
 6. **Close** with the invoked-agents footer, listing every `[SubAgent]` actually used in order.
 
 Ask which fields the entity has if `$ARGUMENTS` doesn't say. Keep each layer minimal — skip a
-domain service only if the aggregate genuinely has no invariants.
+domain service if the aggregate has no rules beyond its own entity.

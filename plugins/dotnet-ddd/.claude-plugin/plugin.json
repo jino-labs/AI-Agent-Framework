@@ -1,7 +1,7 @@
 {
   "name": "dotnet-ddd",
   "description": "AI agents, skills and hooks for building .NET Web APIs with DDD / Clean Architecture — layered API/Application/Domain/Infrastructure/Transversal, Result pattern with self-contained errors, UnitOfWork, EF Core, HTTP resilience, middlewares/filters, and xUnit.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "Javier Antonio"
   },

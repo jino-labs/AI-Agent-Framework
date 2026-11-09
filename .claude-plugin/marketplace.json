@@ -11,6 +11,11 @@
       "description": "Skills with reference knowledge about car anatomy, mechanics, body types and market segments."
     },
     {
+      "name": "scrum-agent",
+      "source": "./plugins/scrum-agent",
+      "description": "AI agents, skills and hooks for Scrum backlog management — an Azure DevOps-style Epic → Feature → User Story → Task hierarchy, INVEST-checked stories with Gherkin acceptance criteria, story splitting, relative estimation, sprint planning, and a deterministic markdown ↔ GitHub Issues sync."
+    },
+    {
       "name": "dotnet-ddd",
       "source": "./plugins/dotnet-ddd",
       "description": "AI agents, skills and hooks for building .NET Web APIs with DDD / Clean Architecture — layered API/Application/Domain/Infrastructure/Transversal, Result pattern with self-contained errors, UnitOfWork, EF Core, HTTP resilience, middlewares/filters, and xUnit."

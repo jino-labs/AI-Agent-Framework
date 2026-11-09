@@ -1,0 +1,10 @@
+{
+  "name": "scrum-agent",
+  "description": "AI agents, skills and hooks for Scrum backlog management — an Azure DevOps-style Epic → Feature → User Story → Task hierarchy, INVEST-checked stories with Gherkin acceptance criteria, story splitting, relative estimation, sprint planning and closing, and a deterministic markdown ↔ GitHub Issues sync via the gh CLI.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Javier Antonio"
+  },
+  "homepage": "https://github.com/jino-labs/AI-Agent-Framework",
+  "license": "MIT"
+}
